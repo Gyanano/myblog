@@ -141,7 +141,7 @@
     // 点过原生进度条后，Tab 的 keydown 也收不到，焦点会从视频的控件直接移出页面。
     // 灯箱首尾各放一个看不见的焦点哨兵：焦点按顺序走到哨兵时，转回灯箱里的另一端
     const guard = (to: () => HTMLElement | undefined) => {
-      const g = el("span", "sr wv-guard", { tabindex: "0", "aria-hidden": "true" });
+      const g = el("span", "sr wv-guard", { tabindex: "0" });
       g.addEventListener("focus", () => to()?.focus({ preventScroll: true }));
       return g;
     };
