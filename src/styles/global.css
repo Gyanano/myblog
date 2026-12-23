@@ -514,6 +514,8 @@ html.sm-open { overflow: hidden; }
   .pr-d { grid-column: 1 / -1; grid-row: 2; }
 }
 @media (max-width: 640px) {
+  /* 窄屏收紧链接间距：390 宽时三个链接排成一行，更窄时再换行 */
+  .wlinks { column-gap: 18px; }
   .tl a { grid-template-columns: minmax(0, 1fr) auto; }
   .tl-c { grid-column: 1; grid-row: 3; }
   .tl .arr { grid-column: 2; grid-row: 1; }
