@@ -5,6 +5,8 @@
 ---
 
 <script>
+  import { safeExternalUrl, safeMediaUrl } from "../lib/url";
+
   type Box = { root: HTMLElement; video: HTMLVideoElement; opener: HTMLElement | null; onKey: (e: KeyboardEvent) => void; onFocus: (e: FocusEvent) => void };
   let box: Box | null = null;
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -24,9 +26,21 @@
     return [...root.querySelectorAll<HTMLElement>("button, a[href], video[controls]")].filter((n) => !n.closest("[hidden]"));
   }
 
+  // 外链：文字用 textContent 写入，图标单独加
+  function outLink(href: string, label: string) {
+    const a = el("a", "tlink", { href, target: "_blank", rel: "noopener" });
+    a.append(document.createTextNode(`${label} `));
+    a.insertAdjacentHTML("beforeend", OUT_ICON);
+    return a;
+  }
+
   function open(trigger: HTMLElement) {
     if (box) return;
-    const { video: src, poster, title = "作品", fallback } = trigger.dataset;
+    const { title = "作品", fallbackLabel } = trigger.dataset;
+    // 赋值前再校验一次：视频和海报只接受 https，回退链接只接受 http(s)
+    const src = safeMediaUrl(trigger.dataset.video);
+    const poster = safeMediaUrl(trigger.dataset.poster);
+    const fallback = safeExternalUrl(trigger.dataset.fallback);
     if (!src) return;
 
     const root = el("div", "wv", { role: "dialog", "aria-modal": "true", "aria-label": `${title} 宣传片`, "data-lenis-prevent": "" });
@@ -46,14 +60,8 @@
     const msg = el("p");
     msg.textContent = "宣传片暂时没有加载出来。";
     const links = el("div", "wlinks");
-    const direct = el("a", "tlink", { href: src, target: "_blank", rel: "noopener" });
-    direct.innerHTML = `直接打开视频 ${OUT_ICON}`;
-    links.append(direct);
-    if (fallback) {
-      const site = el("a", "tlink", { href: fallback, target: "_blank", rel: "noopener" });
-      site.innerHTML = `${fallback.includes("github.com") ? "查看代码" : "访问官网"} ${OUT_ICON}`;
-      links.append(site);
-    }
+    links.append(outLink(src, "直接打开视频"));
+    if (fallback) links.append(outLink(fallback, fallbackLabel || "访问官网"));
     fail.append(msg, links);
     frame.append(video, fail);
     panel.append(bar, frame);
@@ -62,6 +70,10 @@
     video.addEventListener("error", () => {
       fail.hidden = false;
       frame.classList.add("is-fail");
+      // 隐藏的视频不留在 Tab 顺序里；焦点原本在视频上时移到关闭按钮
+      const hadFocus = document.activeElement === video;
+      video.hidden = true;
+      if (hadFocus) close.focus({ preventScroll: true });
     });
 
     root.addEventListener("click", (e) => {
@@ -134,4 +146,6 @@
     open(t);
   });
   document.addEventListener("astro:before-swap", () => closeBox(true));
+  // 整页离开（包括进入往返缓存）时也清理，恢复页面后不留灯箱、页面可以滚动
+  window.addEventListener("pagehide", () => closeBox(true));
 </script>

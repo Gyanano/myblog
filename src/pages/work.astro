@@ -5,11 +5,12 @@ import WorkCover from "../components/WorkCover.astro";
 import Arrow from "../components/Arrow.astro";
 import WorkVideoModal from "../components/WorkVideoModal.astro";
 import { getProjects, getWorks, workLinks } from "../lib/portfolio";
+import { safeExternalUrl, safeMediaUrl } from "../lib/url";
 import { SITE } from "../consts";
 
 const works = await getWorks();
 const projects = await getProjects();
-const hasVideo = works.some((w) => w.data.video);
+const hasVideo = works.some((w) => safeMediaUrl(w.data.video));
 ---
 
 <BaseLayout title="作品" description="作品集与开源项目">
@@ -23,10 +24,11 @@ const hasVideo = works.some((w) => w.data.video);
       <div class="wg-dark" aria-hidden="true"></div>
       <ol class="wg-list">
         {works.map(({ data: w }, i) => {
-          const href = w.link || w.repo;
+          const href = safeExternalUrl(w.link) ?? safeExternalUrl(w.repo);
           const links = workLinks(w);
-          // 宣传片的地址只写在触发器上；灯箱打开前页面不请求视频
-          const vid = w.video ? { "data-video": w.video, "data-poster": w.video_poster ?? undefined, "data-title": w.title, "data-fallback": links[0]?.url } : null;
+          // 宣传片的地址只写在触发器上；灯箱打开前页面不请求视频。地址不合格时按没有宣传片处理
+          const video = safeMediaUrl(w.video);
+          const vid = video ? { "data-video": video, "data-poster": safeMediaUrl(w.video_poster) ?? undefined, "data-title": w.title, "data-fallback": links[0]?.url, "data-fallback-label": links[0]?.label } : null;
           return (
             <li class="wp">
               <div class="wp-cov">

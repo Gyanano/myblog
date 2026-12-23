@@ -1,5 +1,17 @@
 import { defineCollection, z } from "astro:content";
 import { glob } from "astro/loaders";
+import { isBlank, safeExternalUrl, safeMediaUrl } from "./lib/url";
+
+// 地址字段：没填或空字符串算没填；填了就必须是合格的绝对地址，否则构建失败并指出字段
+const externalRule = (field: string) => ({
+  message: `${field}：应当填以 http:// 或 https:// 开头的完整地址，例如 https://example.com；不需要时留空`,
+});
+const isExternal = (v: unknown) => isBlank(v) || safeExternalUrl(v) !== null;
+const externalUrl = (field: string) => z.string().nullish().refine(isExternal, externalRule(field));
+const mediaUrl = (field: string) =>
+  z.string().nullish().refine((v) => isBlank(v) || safeMediaUrl(v) !== null, {
+    message: `${field}：应当填以 https:// 开头的完整地址，例如 https://media.gyanano.com/…；不需要时留空`,
+  });
 
 const blog = defineCollection({
   loader: glob({ base: "./src/content/blog", pattern: "**/*.{md,mdx}" }),
@@ -27,13 +39,13 @@ const works = defineCollection({
     tags: z.array(z.string()).nullish(),
     cover: z.string().nullish(),
     images: z.array(z.string()).nullish(),
-    link: z.string().nullish(),
-    repo: z.string().nullish(),
+    link: externalUrl("link（作品链接）"),
+    repo: externalUrl("repo（代码仓库）"),
     // 更多外链，显示在官网和代码之后
-    links: z.array(z.object({ label: z.string(), url: z.string() })).nullish(),
+    links: z.array(z.object({ label: z.string(), url: z.string().refine(isExternal, externalRule("links[].url（更多链接的地址）")) })).nullish(),
     // 宣传片：外部媒体地址（R2），只在 /work 的灯箱里播放，首页不放视频
-    video: z.string().nullish(),
-    video_poster: z.string().nullish(),
+    video: mediaUrl("video（宣传片地址）"),
+    video_poster: mediaUrl("video_poster（宣传片海报）"),
     home: z.boolean().default(true),
     order: z.number().default(99),
   }),

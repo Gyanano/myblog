@@ -445,7 +445,7 @@ html.wv-on { overflow: hidden; }
 .wv-frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; background: #000; box-shadow: 0 40px 90px -30px #000; }
 .wv-frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(var(--light), 0.2); pointer-events: none; }
 .wv-video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
-.wv-frame.is-fail .wv-video { visibility: hidden; }
+.wv-video[hidden] { display: none; }
 .wv-fail { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; color: var(--ink-2); font-size: 15px; }
 .wv-fail[hidden] { display: none; }
 .wv-fail p { margin: 0; }
