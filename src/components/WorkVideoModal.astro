@@ -1,0 +1,151 @@
+---
+// 作品宣传片的暗室灯箱。点击带 data-video 的触发器才创建，直接挂在 <body> 下面：
+// 作品页的光束层不允许祖先带层叠属性，灯箱放在页面结构之外，层序不受影响。
+// 打开前不创建 <video>，页面不请求视频。
+---
+
+<script>
+  import { safeExternalUrl, safeMediaUrl } from "../lib/url";
+
+  type Box = { root: HTMLElement; video: HTMLVideoElement; opener: HTMLElement | null; onKey: (e: KeyboardEvent) => void; onFocus: (e: FocusEvent) => void };
+  let box: Box | null = null;
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const lenis = () => (window as any).__lenis as { stop(): void; start(): void } | undefined;
+
+  const X_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>';
+  const OUT_ICON = '<svg class="arr" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>';
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, attrs: Record<string, string> = {}) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    return n;
+  }
+
+  function focusables(root: HTMLElement) {
+    return [...root.querySelectorAll<HTMLElement>("button, a[href], video[controls]")].filter((n) => !n.closest("[hidden]"));
+  }
+
+  // 外链：文字用 textContent 写入，图标单独加
+  function outLink(href: string, label: string) {
+    const a = el("a", "tlink", { href, target: "_blank", rel: "noopener" });
+    a.append(document.createTextNode(`${label} `));
+    a.insertAdjacentHTML("beforeend", OUT_ICON);
+    return a;
+  }
+
+  function open(trigger: HTMLElement) {
+    if (box) return;
+    const { title = "作品", fallbackLabel } = trigger.dataset;
+    // 赋值前再校验一次：视频和海报只接受 https，回退链接只接受 http(s)
+    const src = safeMediaUrl(trigger.dataset.video);
+    const poster = safeMediaUrl(trigger.dataset.poster);
+    const fallback = safeExternalUrl(trigger.dataset.fallback);
+    if (!src) return;
+
+    const root = el("div", "wv", { role: "dialog", "aria-modal": "true", "aria-label": `${title} 宣传片`, "data-lenis-prevent": "" });
+    const panel = el("div", "wv-panel");
+    const bar = el("div", "wv-bar");
+    const name = el("p", "wv-title");
+    name.textContent = `${title} 宣传片`;
+    const close = el("button", "lb-btn wv-close", { type: "button", "aria-label": "关闭宣传片" });
+    close.innerHTML = `${X_ICON}<span>关闭</span>`;
+    bar.append(name, close);
+
+    const frame = el("div", "wv-frame");
+    const video = el("video", "wv-video", { controls: "", playsinline: "", preload: "metadata" });
+    if (poster) video.poster = poster;
+    const fail = el("div", "wv-fail", { role: "status" });
+    fail.hidden = true;
+    const msg = el("p");
+    msg.textContent = "宣传片暂时没有加载出来。";
+    const links = el("div", "wlinks");
+    links.append(outLink(src, "直接打开视频"));
+    if (fallback) links.append(outLink(fallback, fallbackLabel || "访问官网"));
+    fail.append(msg, links);
+    frame.append(video, fail);
+    panel.append(bar, frame);
+    root.append(panel);
+
+    video.addEventListener("error", () => {
+      fail.hidden = false;
+      frame.classList.add("is-fail");
+      // 隐藏的视频不留在 Tab 顺序里；焦点原本在视频上时移到关闭按钮
+      const hadFocus = document.activeElement === video;
+      video.hidden = true;
+      if (hadFocus) close.focus({ preventScroll: true });
+    });
+
+    root.addEventListener("click", (e) => {
+      const t = e.target as HTMLElement;
+      if (t === root || t.closest(".wv-close")) closeBox();
+    });
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        // 全屏时 Esc 交给浏览器退出全屏
+        if (document.fullscreenElement) return;
+        e.preventDefault();
+        closeBox();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const f = focusables(root);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      const a = document.activeElement;
+      if (e.shiftKey && (a === first || !root.contains(a))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (a === last || !root.contains(a))) { e.preventDefault(); first.focus(); }
+    };
+    // 捕获阶段监听：原生播放控件会吞掉冒泡的按键，焦点会跑出灯箱
+    window.addEventListener("keydown", onKey, true);
+    // 兜底：焦点落到灯箱外时拉回关闭按钮
+    const onFocus = (e: FocusEvent) => {
+      if (!root.contains(e.target as Node)) close.focus({ preventScroll: true });
+    };
+    document.addEventListener("focusin", onFocus);
+
+    // 封面按钮不在 Tab 顺序里，关闭后焦点回到同一件作品的文字触发器
+    const opener = trigger.matches(".wp-play") ? trigger.closest(".wp")?.querySelector<HTMLElement>(".wv-open") ?? trigger : trigger;
+    box = { root, video, opener, onKey, onFocus };
+
+    document.body.append(root);
+    document.documentElement.classList.add("wv-on");
+    lenis()?.stop();
+    if (reduced()) root.classList.add("is-open");
+    else requestAnimationFrame(() => root.classList.add("is-open"));
+
+    // 打开后才给地址：用户点击之前不产生视频流量。点击本身就是用户手势，带声音播放
+    video.src = src;
+    video.play().catch(() => {});
+    close.focus({ preventScroll: true });
+  }
+
+  function closeBox(instant = false) {
+    if (!box) return;
+    const { root, video, opener, onKey, onFocus } = box;
+    box = null;
+    window.removeEventListener("keydown", onKey, true);
+    document.removeEventListener("focusin", onFocus);
+    video.pause();
+    // 清掉地址，浏览器停止继续下载
+    video.removeAttribute("src");
+    video.load();
+    root.classList.remove("is-open");
+    document.documentElement.classList.remove("wv-on");
+    lenis()?.start();
+    if (instant || reduced()) root.remove();
+    else setTimeout(() => root.remove(), 240);
+    if (!instant) opener?.focus({ preventScroll: true });
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = (e.target as HTMLElement).closest?.<HTMLElement>("[data-video]");
+    if (!t) return;
+    e.preventDefault();
+    open(t);
+  });
+  document.addEventListener("astro:before-swap", () => closeBox(true));
+  // 整页离开（包括进入往返缓存）时也清理，恢复页面后不留灯箱、页面可以滚动
+  window.addEventListener("pagehide", () => closeBox(true));
+</script>
