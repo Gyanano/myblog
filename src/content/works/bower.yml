@@ -1,12 +1,15 @@
 title: "Bower"
-summary: "本地优先的设计资料归档与策展工具：收集灵感、整理看板，并用 AI 从参考图中提取视觉线索。"
+summary: "本地优先的视觉灵感库与微交互组件工坊：收集图片与录屏，提炼审美基因，再复刻成可复制、可离线导出的 React 组件。"
 tags:
-  - "Next.js 15"
-  - "FastAPI"
-  - "SQLite"
-  - "LLM"
-  - "浏览器扩展"
-cover: "/works/bower-cover.jpg"
+  - "Electron"
+  - "React 19"
+  - "TypeScript"
+  - "Tailwind CSS 4"
+  - "浏览器扩展 MV3"
+cover: "/works/bower-cover.webp"
+video: "https://media.gyanano.com/bower/v3.3/bower-v3.3-1080p.mp4"
+video_poster: "https://media.gyanano.com/bower/v3.3/poster-1080p.webp"
+link: "https://bower.gyanano.com"
 repo: "https://github.com/Gyanano/Bower"
 home: true
 order: 1

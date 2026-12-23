@@ -74,6 +74,16 @@ collections:
       - { label: 更多图片, name: images, widget: image, multiple: true, required: false, hint: 显示在作品页 }
       - { label: 作品链接, name: link, widget: string, required: false }
       - { label: 代码仓库, name: repo, widget: string, required: false }
+      - label: 更多链接
+        name: links
+        widget: list
+        required: false
+        hint: 显示在「访问官网」和「查看代码」之后
+        fields:
+          - { label: 文字, name: label, widget: string }
+          - { label: 地址, name: url, widget: string }
+      - { label: 宣传片地址, name: video, widget: string, required: false, hint: 填外部媒体地址，例如 https://media.gyanano.com/…/xxx.mp4。大视频不要上传到仓库或后台。只在作品页的灯箱里播放 }
+      - { label: 宣传片海报, name: video_poster, widget: string, required: false, hint: 填外部图片地址，建议 16:9。灯箱打开时显示 }
       - { label: 显示在首页, name: home, widget: boolean, default: true, required: false, hint: 首页最多显示排序靠前的 6 件，其余只在作品页显示 }
       - { label: 排序, name: order, widget: number, default: 99, value_type: int, hint: 数字小的排在前面 }
 

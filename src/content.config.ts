@@ -29,6 +29,11 @@ const works = defineCollection({
     images: z.array(z.string()).nullish(),
     link: z.string().nullish(),
     repo: z.string().nullish(),
+    // 更多外链，显示在官网和代码之后
+    links: z.array(z.object({ label: z.string(), url: z.string() })).nullish(),
+    // 宣传片：外部媒体地址（R2），只在 /work 的灯箱里播放，首页不放视频
+    video: z.string().nullish(),
+    video_poster: z.string().nullish(),
     home: z.boolean().default(true),
     order: z.number().default(99),
   }),

@@ -3,11 +3,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import ProjectCard from "../components/ProjectCard.astro";
 import WorkCover from "../components/WorkCover.astro";
 import Arrow from "../components/Arrow.astro";
-import { getProjects, getWorks } from "../lib/portfolio";
+import WorkVideoModal from "../components/WorkVideoModal.astro";
+import { getProjects, getWorks, workLinks } from "../lib/portfolio";
 import { SITE } from "../consts";
 
 const works = await getWorks();
 const projects = await getProjects();
+const hasVideo = works.some((w) => w.data.video);
 ---
 
 <BaseLayout title="作品" description="作品集与开源项目">
@@ -22,10 +24,18 @@ const projects = await getProjects();
       <ol class="wg-list">
         {works.map(({ data: w }, i) => {
           const href = w.link || w.repo;
+          const links = workLinks(w);
+          // 宣传片的地址只写在触发器上；灯箱打开前页面不请求视频
+          const vid = w.video ? { "data-video": w.video, "data-poster": w.video_poster ?? undefined, "data-title": w.title, "data-fallback": links[0]?.url } : null;
           return (
             <li class="wp">
               <div class="wp-cov">
-                {href ? (
+                {vid ? (
+                  <button class="wp-shot wp-play" type="button" tabindex="-1" aria-hidden="true" {...vid}>
+                    <WorkCover title={w.title} cover={w.cover} eager={i === 0} />
+                    <span class="wp-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>播放宣传片</span>
+                  </button>
+                ) : href ? (
                   <a class="wp-shot" href={href} target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
                     <WorkCover title={w.title} cover={w.cover} eager={i === 0} />
                   </a>
@@ -40,8 +50,16 @@ const projects = await getProjects();
                 <h2>{w.title}</h2>
                 <p>{w.summary}</p>
                 {w.tags?.length ? <div class="stack">{w.tags.join("  ·  ")}</div> : null}
-                {w.link && <a class="tlink" href={w.link} target="_blank" rel="noopener">查看作品 <Arrow dir="out" /></a>}
-                {!w.link && w.repo && <a class="tlink" href={w.repo} target="_blank" rel="noopener">查看代码 <Arrow dir="out" /></a>}
+                {(vid || links.length > 0) && (
+                  <div class="wlinks">
+                    {vid && (
+                      <button class="tlink wv-open" type="button" aria-haspopup="dialog" {...vid}>
+                        观看宣传片 <svg class="arr" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+                      </button>
+                    )}
+                    {links.map((l) => <a class="tlink" href={l.url} target="_blank" rel="noopener">{l.label} <Arrow dir="out" /></a>)}
+                  </div>
+                )}
               </div>
             </li>
           );
@@ -59,6 +77,8 @@ const projects = await getProjects();
       <a class="tlink gh-more" href={SITE.github} target="_blank" rel="noopener">更多 <Arrow dir="out" /></a>
     </section>
   )}
+
+  {hasVideo && <WorkVideoModal />}
 </BaseLayout>
 
 <script>

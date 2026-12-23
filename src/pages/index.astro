@@ -4,7 +4,7 @@ import HeroStage from "../components/HeroStage.astro";
 import Arrow from "../components/Arrow.astro";
 import { getPublishedPosts, getListedPosts } from "../lib/blog";
 import WorkCover from "../components/WorkCover.astro";
-import { getWorks } from "../lib/portfolio";
+import { getWorks, workLinks } from "../lib/portfolio";
 import { KEYWORDS, SKILLS } from "../consts";
 
 const [lead, ...rest] = getListedPosts(await getPublishedPosts()).slice(0, 5);
@@ -66,8 +66,11 @@ const ICON: Record<string, string> = {
                     <div class="wk-img"><WorkCover title={w.title} cover={w.cover} /></div>
                     <p>{w.summary}</p>
                     {w.tags?.length ? <div class="stack">{w.tags.join("  ·  ")}</div> : null}
-                    {w.link && <a class="tlink" href={w.link} target="_blank" rel="noopener">查看作品 <Arrow dir="out" /></a>}
-                    {!w.link && w.repo && <a class="tlink" href={w.repo} target="_blank" rel="noopener">查看代码 <Arrow dir="out" /></a>}
+                    {workLinks(w).length > 0 && (
+                      <div class="wlinks">
+                        {workLinks(w).map((l) => <a class="tlink" href={l.url} target="_blank" rel="noopener">{l.label} <Arrow dir="out" /></a>)}
+                      </div>
+                    )}
                   </div>
                 </div>
               </li>

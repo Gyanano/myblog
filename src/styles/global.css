@@ -112,6 +112,10 @@ kbd { font: 500 12px var(--font-mono); color: var(--dim); background: rgba(255, 
 .beam { opacity: 0; will-change: transform; }
 .tlink { display: inline-flex; align-items: center; gap: 7px; font: 500 15px var(--font-body); color: var(--ink-2); transition: color 0.2s; }
 .tlink:hover { color: var(--ink); }
+button.tlink { appearance: none; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+button.tlink:hover > .arr { transform: translateX(3px); }
+/* 作品的外链排成一行，窄屏时换行 */
+.wlinks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; }
 .wm-fallback { position: absolute; left: 2vw; bottom: 2vh; margin: 0; font: 820 19vw/1 var(--font-display); font-stretch: 128%; letter-spacing: -0.045em; }
 
 /* 加载进度：压在所有层之上 */
@@ -155,8 +159,7 @@ html.js .rv.lit { opacity: 1; animation: switch-on 0.85s linear both; }
 .wk.on .wk-d { grid-template-rows: 1fr; }
 .wk-d > div { overflow: hidden; min-height: 0; }
 .wk-d p { margin: 0 0 8px; color: var(--ink-2); font-size: 15px; line-height: 1.75; max-width: 46ch; }
-.wk-d .tlink { margin: 8px 0 18px; }
-.wk-d .stack + .tlink { display: flex; width: fit-content; }
+.wk-d .wlinks { margin: 8px 0 18px; }
 .wk-img { display: none; }
 
 .deck { display: grid; place-items: center; min-width: 0; }
@@ -219,12 +222,19 @@ html:not(.js) .wg-air, html:not(.js) .wg-dark { display: none; }
 .wp-shot .wc-ph { background: linear-gradient(148deg, #45443f, #26262a 58%, #17181b); }
 .wp-shot .wc-ph span { color: rgba(var(--light), 0.46); }
 a.wp-shot:hover .wc { transform: scale(1.025); }
+/* 有宣传片的封面是一个按钮：点击打开灯箱。提示只在悬停或聚焦时出现，亮度仍由光束决定 */
+button.wp-shot { appearance: none; margin: 0; padding: 0; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wp-play:hover .wc, .wp:has(.wv-open:hover, .wv-open:focus-visible) .wp-play .wc { transform: scale(1.025); }
+.wp-hint { position: absolute; left: clamp(14px, 1.6vw, 22px); bottom: clamp(14px, 1.6vw, 22px); display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 15px 0 12px; border: 1px solid var(--line-2); border-radius: 999px; background: rgba(6, 7, 8, 0.62); color: var(--ink); font-size: 14px; line-height: 1; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+.wp-hint svg { width: 12px; height: 12px; fill: currentColor; }
+.wp-play:hover .wp-hint, .wp:has(.wv-open:hover, .wv-open:focus-visible) .wp-hint { opacity: 1; }
+@media (hover: none) { .wp-hint { opacity: 1; } }
 .wp-imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-top: 12px; }
 .wp-imgs img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--bg-2); }
 .wp-txt { position: relative; z-index: 3; min-width: 0; }
 .wp-txt h2 { margin-bottom: 16px; font-size: clamp(26px, 2.7vw, 44px); line-height: 1.15; letter-spacing: -0.025em; overflow-wrap: break-word; }
 .wp-txt p { margin: 0 0 12px; max-width: 40ch; color: var(--ink-2); font-size: 15px; line-height: 1.75; }
-.wp-txt .tlink { margin-top: 14px; }
+.wp-txt .wlinks { margin-top: 14px; }
 .wg-empty { position: relative; padding: clamp(130px, 22vh, 210px) var(--pad) 0; color: var(--ink-2); }
 /* GitHub 项目：和作品集分开，是一张整行索引 */
 .gh { position: relative; z-index: 3; padding: clamp(120px, 24vh, 240px) var(--pad) 0; }
@@ -423,6 +433,24 @@ html.pt-flip.pt-in #post > :not(h1) { animation: pt-in 0.5s 0.3s var(--ease) bot
 .lb-close { display: grid; place-items: center; position: fixed; top: 1.2rem; right: 1.4rem; width: 2.4rem; height: 2.4rem; padding: 0; }
 .lb-toolbar { position: fixed; bottom: 1.6rem; left: 50%; transform: translateX(-50%); display: flex; gap: 0.6rem; align-items: center; }
 .lb-hint { position: fixed; top: 1.4rem; left: 50%; transform: translateX(-50%); font-size: 12px; color: rgba(255, 255, 255, 0.6); pointer-events: none; }
+
+/* 宣传片灯箱：挂在 <body> 下，不进作品页的层序。居中 16:9，发丝描边，打开前不请求视频 */
+html.wv-on { overflow: hidden; }
+.wv { --wv-pad: clamp(16px, 4vw, 56px); position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: var(--wv-pad); background: rgba(4, 4, 5, 0.94); opacity: 0; transition: opacity 0.24s ease; overscroll-behavior: contain; }
+.wv.is-open { opacity: 1; }
+.wv-panel { width: min(100%, 1280px, calc((100svh - 2 * var(--wv-pad) - 50px) * 16 / 9)); }
+.wv-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.wv-title { margin: 0; min-width: 0; color: var(--ink-2); font-size: 15px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wv-close { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 15px 0 11px; }
+.wv-frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; background: #000; box-shadow: 0 40px 90px -30px #000; }
+.wv-frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(var(--light), 0.2); pointer-events: none; }
+.wv-video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.wv-frame.is-fail .wv-video { visibility: hidden; }
+.wv-fail { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; color: var(--ink-2); font-size: 15px; }
+.wv-fail[hidden] { display: none; }
+.wv-fail p { margin: 0; }
+.wv-fail .wlinks { justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .wv { transition: none; } }
 
 /* 搜索弹层 */
 .sm { position: fixed; inset: 0; z-index: 400; background: rgba(4, 4, 5, 0.7); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: flex; justify-content: center; align-items: flex-start; padding-top: 14vh; }
