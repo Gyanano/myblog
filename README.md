@@ -45,6 +45,66 @@ int main(void) { return 0; }   // 代码块（已有水墨风格高亮容器）
 | `tags` | 否 | 字符串数组，默认 `[]`，**就是分类来源**（见下） |
 | `draft` | 否 | `true` 则不发布（不进列表、不生成页面），默认 `false` |
 
+## 新增一件作品
+
+在 `src/content/works/` 下新建一个 `<英文文件名>.yml`，或者在 `/gyanano_cms/` 后台的「作品集」里新建。首页和 `/work` 会自动更新，不用改代码。字段填错时，`npm run build` 会失败并指出字段。
+
+### 开源作品
+
+```yaml
+title: "示例作品"
+summary: "一句话说明它是什么。"
+tags: ["TypeScript"]
+cover: "/works/example-cover.webp" # 4:3 横图，放在 public/works/
+repo: "https://github.com/your-name/example"
+order: 10
+```
+
+有官网时再加一行 `link`，页面会先显示「访问官网」，再显示「查看代码」。
+
+### 非开源作品
+
+不写 `repo`，写 `link`。页面不显示「查看代码」。
+
+```yaml
+title: "示例作品"
+summary: "一句话说明它是什么。"
+tags: ["iOS"]
+cover: "/works/example-cover.webp"
+link: "https://example.com/product"
+link_type: "介绍页" # 官网 或 介绍页，不写按官网处理
+order: 11
+```
+
+### 挂宣传片
+
+开源和非开源作品都可以挂一部宣传片，也可以不挂。先把 16:9 的 MP4 和海报传到 Cloudflare R2，再加两行：
+
+```yaml
+video: "https://media.example.com/example/v1/example-1080p.mp4"
+video_poster: "https://media.example.com/example/v1/poster-1080p.webp"
+```
+
+`/work` 的封面和「观看宣传片」按钮会打开灯箱。点开以前，页面不请求视频。视频文件不要放进仓库。
+
+### 作品字段（schema 见 `src/content.config.ts`）
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `title` | ✅ | 作品名 |
+| `summary` | ✅ | 简介，建议 60 字以内 |
+| `link` | 没有 `repo` 时必填 | 官网或介绍页的完整地址 |
+| `link_type` | 否 | `官网`（显示「访问官网」）或 `介绍页`（显示「查看介绍」），默认 `官网` |
+| `repo` | 没有 `link` 时必填 | 公开的代码仓库地址，显示「查看代码」 |
+| `links` | 否 | 更多链接，每项写 `label` 和 `url` |
+| `video` | 否 | 宣传片地址，`https://` 开头，直接指向 `.mp4` 文件 |
+| `video_poster` | 否 | 宣传片海报地址，`https://` 开头。没有 `video` 时不要写 |
+| `cover` | 否 | 4:3 封面。不写时显示作品名字样 |
+| `images` | 否 | 更多图片，只显示在 `/work` |
+| `tags` | 否 | 字符串数组 |
+| `home` | 否 | 是否显示在首页，默认 `true`。首页最多显示 6 件 |
+| `order` | 否 | 数字小的排在前面，默认 `99` |
+
 ## 标签 / 分类用法
 
 - `tags` 里写的每个字符串就是一个分类。**同名标签会自动归到一起**——计数、`/blog` 顶部的标签栏、以及标签页 `/blog/tags/<标签>` 都会自动生成和更新。
