@@ -1,5 +1,8 @@
 ---
-// 作品宣传片的暗室灯箱。点击带 data-video 的触发器才创建，直接挂在 <body> 下面：
+// 16:9 宣传片的暗室灯箱，不绑定具体作品。用法：
+//   1. 用 lib/video.ts 的 videoTrigger() 生成属性，展开到按钮上；一页可以有任意多个按钮。
+//   2. 每个页面只放一个 <VideoLightbox />。
+// 点击触发器才创建灯箱，直接挂在 <body> 下面：
 // 作品页的光束层不允许祖先带层叠属性，灯箱放在页面结构之外，层序不受影响。
 // 打开前不创建 <video>，页面不请求视频。
 ---
@@ -149,8 +152,8 @@
     root.append(guard(() => focusables(root)[0]));
     document.addEventListener("fullscreenchange", onFullscreen);
 
-    // 封面按钮不在 Tab 顺序里，关闭后焦点回到同一件作品的文字触发器
-    const opener = trigger.matches(".wp-play") ? trigger.closest(".wp")?.querySelector<HTMLElement>(".wv-open") ?? trigger : trigger;
+    // 触发器不在 Tab 顺序里时（例如封面），用 data-return-focus 指定关闭后焦点回到哪个元素
+    const opener = document.getElementById(trigger.dataset.returnFocus ?? "") ?? trigger;
     box = { root, video, opener, onKey, onFocus, onFullscreen, watcher: null };
     arm();
 

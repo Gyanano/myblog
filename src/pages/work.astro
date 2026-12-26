@@ -3,9 +3,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import ProjectCard from "../components/ProjectCard.astro";
 import WorkCover from "../components/WorkCover.astro";
 import Arrow from "../components/Arrow.astro";
-import WorkVideoModal from "../components/WorkVideoModal.astro";
+import VideoLightbox from "../components/VideoLightbox.astro";
 import { getProjects, getWorks, workLinks } from "../lib/portfolio";
-import { safeExternalUrl, safeMediaUrl } from "../lib/url";
+import { safeMediaUrl } from "../lib/url";
+import { videoTrigger } from "../lib/video";
 import { SITE } from "../consts";
 
 const works = await getWorks();
@@ -23,12 +24,13 @@ const hasVideo = works.some((w) => safeMediaUrl(w.data.video));
       <div class="wg-air" aria-hidden="true"></div>
       <div class="wg-dark" aria-hidden="true"></div>
       <ol class="wg-list">
-        {works.map(({ data: w }, i) => {
-          const href = safeExternalUrl(w.link) ?? safeExternalUrl(w.repo);
+        {works.map(({ id, data: w }, i) => {
           const links = workLinks(w);
+          // 没有宣传片时，封面和第一个文字链接去同一个地址
+          const href = links[0]?.url;
           // 宣传片的地址只写在触发器上；灯箱打开前页面不请求视频。地址不合格时按没有宣传片处理
-          const video = safeMediaUrl(w.video);
-          const vid = video ? { "data-video": video, "data-poster": safeMediaUrl(w.video_poster) ?? undefined, "data-title": w.title, "data-fallback": links[0]?.url, "data-fallback-label": links[0]?.label } : null;
+          const openId = `wv-open-${id}`;
+          const vid = videoTrigger({ title: w.title, video: w.video, poster: w.video_poster, fallback: links[0], returnFocus: openId });
           return (
             <li class="wp">
               <div class="wp-cov">
@@ -55,7 +57,7 @@ const hasVideo = works.some((w) => safeMediaUrl(w.data.video));
                 {(vid || links.length > 0) && (
                   <div class="wlinks">
                     {vid && (
-                      <button class="tlink wv-open" type="button" aria-haspopup="dialog" {...vid}>
+                      <button class="tlink wv-open" id={openId} type="button" aria-haspopup="dialog" {...vid}>
                         观看宣传片 <svg class="arr" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z" /></svg>
                       </button>
                     )}
@@ -80,7 +82,7 @@ const hasVideo = works.some((w) => safeMediaUrl(w.data.video));
     </section>
   )}
 
-  {hasVideo && <WorkVideoModal />}
+  {hasVideo && <VideoLightbox />}
 </BaseLayout>
 
 <script>
